@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>测试方法管理平台</title>
+<style>
+:root{color-scheme:light;--ink:#1e2927;--muted:#50615a;--line:#d7dedb;--paper:#f6f7f6;--accent:#a93d08;--deep:#263a34}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 Inter,"Microsoft YaHei",system-ui,sans-serif}
+a{color:inherit}
+header{background:white;border-bottom:1px solid var(--line);padding:15px 6%;display:flex;justify-content:space-between;align-items:center;gap:12px}
+header a,.card,.button{text-decoration:none}
+header .brand{font-weight:700}
+header b{background:#bd460e;color:white;padding:4px 8px;border-radius:5px;margin-right:10px}
+header .cloud{color:var(--accent);font-size:14px}
+main{max-width:1330px;margin:auto;padding:26px 5% 60px}
+.hero{background:linear-gradient(117deg,#161819 30%,#263a34);color:white;border-radius:12px;padding:32px 4% 36px;min-height:235px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+.hero h1{font-size:clamp(32px,4vw,52px);line-height:1.25;margin:0}
+.hero p{margin:10px 0 20px;color:#e8eeeb}
+.actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+button,.button{font:inherit;color:inherit;border:1px solid #aeb9b2;background:white;padding:7px 14px;border-radius:5px;cursor:pointer;line-height:1.55}
+.primary{background:var(--accent);color:white;border-color:transparent}
+.hero .button{color:var(--ink)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:16px}
+.card,.panel{background:white;border:1px solid var(--line);border-radius:8px}
+.card{text-align:left;padding:15px 20px;min-width:0}
+.card strong{font-size:21px;font-weight:700}
+.card small{display:block;color:var(--muted)}
+.card[aria-pressed="true"]{background:var(--deep);color:white;border-color:var(--deep)}
+.card[aria-pressed="true"] small{color:#dbe8e2}
+.card:hover{border-color:var(--accent)}
+.panel{margin-top:20px;padding:18px 20px}
+h2{font-size:21px;margin:0}
+h3{margin:0 0 8px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.filters{display:grid;grid-template-columns:2fr 1fr 1fr;gap:12px;margin:10px 0}
+label{display:block;font-weight:600;font-size:14px;margin:8px 0}
+input,textarea,select{width:100%;display:block;font:inherit;padding:8px;border:1px solid #aeb9b2;border-radius:5px;background:white;color:var(--ink);margin-top:3px}
+textarea{min-height:110px;resize:vertical}
+small,.hint{font-size:14px;color:var(--muted)}
+.hint{margin:8px 0}
+.status{min-height:1.6em;margin:6px 0}
+.table{overflow-x:auto}
+table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:10px 9px;vertical-align:top;border-bottom:1px solid var(--line)}
+th{font-size:14px;background:#edf2ef}
+td{overflow-wrap:anywhere}
+td:first-child{width:49%}
+.name{font-weight:650}
+.chip{display:inline-block;border-radius:4px;padding:1px 6px;background:#eff3f0;color:#344a41;font-size:13px}
+.row-actions{display:flex;gap:8px;flex-wrap:wrap;white-space:nowrap}
+.row-actions button{padding:3px 7px;font-size:13px}
+.row-actions a{font-size:14px;font-weight:600;color:var(--accent);align-self:center}
+.pager{justify-content:flex-end;margin-top:14px}
+button:disabled{opacity:.52;cursor:default}
+dialog{border:1px solid var(--line);border-radius:12px;width:min(650px,94vw);max-height:90vh;padding:22px;overflow:auto}
+dialog::backdrop{background:#16241eb0}
+dialog form{margin:0}
+footer.actions{justify-content:flex-end;margin-top:12px}
+.error{color:#a02c12}
+summary{cursor:pointer;font-size:14px;font-weight:650}
+details{margin-top:16px}
+:focus-visible{outline:3px solid #92600e;outline-offset:2px}
+@media(max-width:670px){main{padding:16px}.hero{padding:26px 18px}.cards{grid-template-columns:1fr 1fr}.card{padding:11px 12px}.card strong{font-size:17px}.filters{grid-template-columns:1fr 1fr}.filters label:first-child{grid-column:1/-1}.panel{padding:12px}.table{overflow:visible}thead{display:none}table,tbody,tr{display:block}tr{border-bottom:1px solid var(--line);padding:6px 0}td,td:first-child{display:block;width:auto;border:0;padding:3px 0}td:empty{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <a href="#" class="brand"><b aria-hidden="true">▧</b>测试方法管理平台</a>
+  <a class="cloud" id="cloud-header" target="_blank" rel="noopener noreferrer" href="https://mega.nz/fm">打开 MEGA</a>
+</header>
+<main>
+  <section class="hero">
+    <h1>测试方法管理平台</h1>
+    <p>按文件名、方法编号、公司或标准检索包材测试资料。</p>
+    <div class="actions">
+      <a href="https://mega.nz/fm" id="cloud-hero" class="button" target="_blank" rel="noopener noreferrer">打开 MEGA</a>
+      <button class="primary" id="open-import" type="button">导入资料目录</button>
+    </div>
+  </section>
+  <nav id="cards" class="cards" aria-label="按资料来源筛选"></nav>
+  <section class="panel" aria-labelledby="catalog-title">
+    <div class="toolbar">
+      <h2 id="catalog-title">测试方法目录</h2>
+      <div class="actions">
+        <button id="export" type="button">导出目录</button>
+        <button id="open-settings" type="button">MEGA 设置</button>
+      </div>
+    </div>
+    <div class="filters">
+      <label>搜索<input id="query" type="search" placeholder="文件名、编号、关键字" autocomplete="off"></label>
+      <label>公司<select id="owner"><option value="">全部公司</option></select></label>
+      <label>资料类型<select id="type"></select></label>
+    </div>
+    <p id="total" class="hint" aria-live="polite"></p>
+    <p id="notice" class="status hint" role="status"></p>
+    <div id="results"></div>
+    <div id="pager" class="actions pager"></div>
+    <details>
+      <summary>归类规则与数据保存</summary>
+      <p class="hint">优先识别文件名里的标准编号、公司名和可识别的方法前缀。公司目录可作为补充依据。PT 编号或通用标题单独出现时，归入「待确认」。文件名里的标准年份按原文件登记。</p>
+      <p class="hint">索引和修改保存在当前浏览器。换设备可导出并重新导入目录。原文入口沿用 MEGA 登录权限，只有已登记单件地址的条目可以直达原文件。</p>
+    </details>
+  </section>
+</main>
+<dialog id="import-dialog" aria-labelledby="import-title">
+  <form id="import-form">
+    <h2 id="import-title">导入资料目录</h2>
+    <label>选择目录备份（JSON）或文件名清单（TXT）
+      <input id="import-file" type="file" accept=".json,.txt">
+    </label>
+    <label>从本地文件夹提取文件名
+      <input id="import-folder" type="file" webkitdirectory multiple>
+    </label>
+    <label>粘贴文件名或相对路径，每行一条
+      <textarea id="import-text" placeholder="例如 GB/T 标准编号、企业方法编号及文件名称"></textarea>
+    </label>
+    <p class="hint">文件夹导入只读取名称。相同相对路径合并，手工修正会保留。</p>
+    <p class="error" id="import-error" role="alert"></p>
+    <footer class="actions"><button type="button" data-close>取消</button><button class="primary" type="submit">导入目录</button></footer>
+  </form>
+</dialog>
+<dialog id="settings-dialog" aria-labelledby="settings-title">
+  <form id="settings-form">
+    <h2 id="settings-title">MEGA 文件夹设置</h2>
+    <label>「测试方法」文件夹地址
+      <input id="settings-mega" type="url" placeholder="https://mega.nz/fm/文件夹编号" autocomplete="off">
+    </label>
+    <p class="hint">在 MEGA 登录后打开「测试方法」文件夹，复制浏览器地址。设置保存在当前浏览器。</p>
+    <p class="error" id="settings-error" role="alert"></p>
+    <footer class="actions"><button type="button" data-close>取消</button><button class="primary" type="submit">保存设置</button></footer>
+  </form>
+</dialog>
+<dialog id="edit-dialog" aria-labelledby="edit-title">
+  <form id="edit-form">
+    <h2 id="edit-title">核对资料归属</h2>
+    <p id="edit-name"></p>
+    <p class="hint" id="edit-evidence"></p>
+    <label>资料类型<select id="edit-type"></select></label>
+    <label>公司<input id="edit-owner" maxlength="100" placeholder="填写文件发布方"></label>
+    <label>方法或标准编号<input id="edit-code" maxlength="150"></label>
+    <label>单件 MEGA 地址<input id="edit-mega" type="url" autocomplete="off"></label>
+    <p class="error" id="edit-error" role="alert"></p>
+    <footer class="actions"><button type="button" data-close>取消</button><button class="primary" type="submit">保存核对</button></footer>
+  </form>
+</dialog>
+<script type="application/json" id="initial-catalog">{"version":1,"folder":"","files":[]}</script>
+<script>
+'use strict';
+
+const category = {
+  company:'企业方法', national:'国家标准', industry:'行业 / 团体 / 地方标准',
+  international:'国际 / 国外标准', reference:'参考资料', pending:'待确认'
+};
+const cards = [['','全部资料'],['company','企业方法'],['national','国家标准'],['industry','行业 / 团体 / 地方'],['international','国际 / 国外标准'],['pending','待确认']];
+const extensions = new Set('pdf doc docx xls xlsx xlsm ppt pptx txt csv tsv md rtf jpg jpeg png tif tiff wmv mp4 mov avi msg eml htm html mht zip rar 7z'.split(' '));
+const companyNames = [
+  ['上海家化',/(?:上海家化|家化|JAHWA)/i],
+  ['自然堂集团',/(?:自然堂|伽蓝|CHANDO|(?:^|[^A-Z])JRD[-_\s])/i],
+  ['相宜本草',/(?:相宜本草|相宜包装|INOHERB|(?:^|[^A-Z])XY[\s_-]*TM[\s_-]*\d)/i],
+  ['欧莱雅',/(?:欧莱雅|L[’']?OR[ÉE]AL)/i],
+  ['利洁时',/(?:利洁时|RECKITT)/i],
+  ['拜尔斯道夫',/(?:拜尔斯道夫|BEIERSDORF|(?:^|[^A-Z])(?:BDF|CPTM)[\s._-]+[A-Z\d]|NIVEA)/i],
+  ['强生',/(?:强生|JOHNSON\s*&\s*JOHNSON|(?:^|[^A-Z])(?:JNJ|J&J)[\s._-])/i],
+  ['科蒂',/(?:科蒂|(?:^|[^A-Z])COTY(?:[^A-Z]|$))/i]
+];
+const folderCompanies = [
+  ['上海家化',/^jahwa测试方法$|^上海家化$/i],['相宜本草',/^INOHERB$|^相宜包装测试$/i],
+  ['欧莱雅',/^Loreal$|^欧莱雅$/i],['利洁时',/^利洁时(?:-Test Methods)?$/i],
+  ['拜尔斯道夫',/^BDF test Method$/i],['强生',/^JNJ test method$/i],
+  ['科蒂',/^Coty Testing Method$/i],['自然堂集团',/^自然堂(?:集团|测试方法)?$/i]
+];
+const cmp = new Intl.Collator('zh-CN',{numeric:true,sensitivity:'base'});
+const pageSize = 35;
+const storageKey = 'packaging-test-methods-v1';
+const $ = id => document.getElementById(id);
+const text = value => typeof value === 'string' ? value.trim() : '';
+const norm = value => text(value).normalize('NFKC').replace(/[‐‑‒–—−]/g,'-');
+const safe = value => String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const searchKey = value => norm(value).toLowerCase().replace(/[\s/_.-]/g,'');
+const hasCategory = value => Object.hasOwn(category,value);
+const fileName = path => path.split('/').at(-1);
+const fileExt = name => name.includes('.') ? name.split('.').at(-1).toLowerCase() : '';
+const prefix = String.raw`(?:^|[\s(（【\[_,，;；-])`;
+const standardPatterns = [
+  ['national', new RegExp(prefix + '(GB)(?:\\s*[/_.-]?\\s*(T|Z))?[\\s_.-]*(\\d{2,7}(?:\\.\\d+)*)(?:\\s*[-:]\\s*(\\d{2,4})(?!\\d))?(?:\\s*[-_/]\\s*(T|Z)(?![A-Z]))?', 'ig')],
+  ['industry', new RegExp(prefix + '(T\\s*/\\s*[A-Z][A-Z0-9]{1,11})()[\\s_.-]+(\\d{1,10}(?:\\.\\d+)*)(?:\\s*[-:]\\s*(\\d{2,4})(?!\\d))?', 'ig')],
+  ['industry', new RegExp(prefix + '((?:QB|BB|HG|YY|SN|FZ|JC|YD|JB|NY|CY|SB|SH|LY|JT|YBB|JJF|JJG|DB\\d{2,4}))(?:\\s*[/_.-]?\\s*(T|Z))?[\\s_.-]*(\\d{2,10}(?:\\.\\d+)*)(?:\\s*[-:]\\s*(\\d{2,4})(?!\\d))?', 'ig')],
+  ['international',new RegExp(prefix + '((?:DIN\\s+EN\\s+ISO|EN\\s+ISO|ISO\\s+IEC|ISO\\s*/\\s*IEC|ISO|ASTM|ISTA|TAPPI|EN|DIN|IEC|JIS|BS|USP))\\s*[-_ ]*([A-Z]{0,3}\\s*\\d{1,8}(?:[.]\\d{1,3}|-\\d{1,3}(?!\\d))*)(?:\\s*[-:]\\s*(\\d{2,4})(?!\\d))?', 'ig')]
+];
+
+function standardCodes(name) {
+  const hits = [];
+  for (const [type, pattern] of standardPatterns) {
+    for (const match of name.matchAll(pattern)) {
+      const group = match[1].toUpperCase().replace(/\s*\/\s*/g,'/').replace(/\s+/g,' ');
+      const international = type === 'international';
+      const suffix = international ? '' : (match[2] || match[5] || '').toUpperCase();
+      const number = (international ? match[2] : match[3]).replace(/\s+/g,'');
+      const year = international ? match[3] : match[4];
+      const code = group + (suffix ? '/' + suffix : '') + ' ' + number + (year ? '-' + year : '');
+      hits.push({type,code,index: match.index});
+    }
+  }
+  return hits.sort((a,b)=>a.index-b.index);
+}
+
+function identify(path) {
+  const file = fileName(path);
+  const stem = norm(file.slice(0,-fileExt(file).length-1));
+  const folders = path.split('/').slice(0,-1);
+  const standards = standardCodes(stem);
+  const standard = standards[0];
+  const namedCompany = companyNames.find(([,pattern])=>pattern.test(stem));
+  const folderCompany = folderCompanies.find(([,pattern])=>folders.some(folder=>pattern.test(folder)));
+  const owner = namedCompany?.[0] || folderCompany?.[0] || '';
+  const method = stem.match(/(?:^|[\s[(])((?:PT[\s_-]*\d{3,5}[A-Z]?|JRD[-_\s][A-Z0-9-]+|XY[-_\s]*TM[-_\s]*\d+|CPTM[\s_-]*\d+|Q(?:AC|PF)[-_ ]?MC[-_ ]?\d+[A-Z]?|MCDP[\s_-]*\d+|TM[-_\s]+\d[\dA-Z-]*|CTM[\s_-]*\d+))(?![A-Z0-9])/i)?.[1];
+  const startsWithStandard = standard && !stem.slice(0,standard.index).replace(/(?:国家标准|行业标准|国标|标准汇编)|[\d\s()[\]【】_.-]/g,'');
+  if (startsWithStandard) {
+    return {type:standard.type,owner:'',code:standard.code,refs:standards.slice(1).map(x=>x.code),basis:'文件名标准编号'};
+  }
+  const code = method?.toUpperCase().replace(/^(PT)\s+/, '$1') || '';
+  const refs = standards.map(x=>x.code);
+  if (owner) return {type:'company',owner,code,refs,basis:namedCompany ? '文件名公司标识' : '明确的来源目录'};
+  if (/\.(zip|rar|7z|jpg|jpeg|png|wmv|mp4|mht)$/i.test(file) || /汇总|培训|研究|目录|test method matrix/i.test(stem)) {
+    return {type:'reference',owner:'',code,refs,basis:'资料名称或格式'};
+  }
+  return {type:'pending',owner:'',code,refs,basis:'文件名缺少可确认的归属'};
+}
+
+function megaLink(value) {
+  try {
+    const url = new URL(text(value));
+    if (url.origin !== 'https://mega.nz' || url.search || url.hash || url.username || url.password) return '';
+    if (!/^\/fm\/[A-Za-z0-9_-]{8}\/?$/.test(url.pathname)) return '';
+    return url.href.replace(/\/$/,'');
+  } catch { return ''; }
+}
+
+function cleanPath(value) {
+  const path = text(value).replace(/^[“"]|[”"]$/g,'').replace(/\\/g,'/').replace(/^\.\/+/,'');
+  if (!path || path.length > 1300 || /[\x00-\x1f]/.test(path) || /^(\/|[a-z]:|https?:)/i.test(path)) return '';
+  const name = fileName(path);
+  if (/^~\$/.test(name) || !extensions.has(fileExt(name))) return '';
+  if (path.split('/').some(part=>!part || part==='.' || part==='..')) return '';
+  return path;
+}
+
+function sanitizeRow(value) {
+  const path = cleanPath(typeof value === 'string' ? value : value?.path);
+  if (!path) return null;
+  const result = {path};
+  if (value?.reviewed === true && hasCategory(value.type)) {
+    result.reviewed = true;
+    result.type = value.type;
+    result.owner = value.type==='company' ? text(value.owner).slice(0,100) : '';
+    result.code = text(value.code).slice(0,150);
+  }
+  const link = megaLink(value?.mega);
+  if (link) result.mega = link;
+  return result;
+}
+
+function parseCatalog(value) {
+  if (!value || value.version!==1 || !Array.isArray(value.files)) throw new Error('目录格式无效。请选择平台导出的 JSON。');
+  const rows = new Map();
+  for (const raw of value.files) {
+    const file = sanitizeRow(raw);
+    if (file) rows.set(norm(file.path).toLowerCase(),file);
+  }
+  return {version:1,folder:megaLink(value.folder),files:[...rows.values()]};
+}
+
+const initial = parseCatalog(JSON.parse($('initial-catalog').textContent));
+let catalog = initial;
+let storageAvailable = true;
+try {
+  const saved = localStorage.getItem(storageKey);
+  if (saved) catalog = parseCatalog(JSON.parse(saved));
+} catch { storageAvailable = false; }
+let rows = [];
+let page = 1;
+let editing = null;
+
+function refreshRows() {
+  const known = new Map();
+  rows = catalog.files.map((row,index)=>{
+    const detected = identify(row.path);
+    const entry = {...detected,index,name:fileName(row.path),path:row.path,mega:row.mega || ''};
+    if (row.reviewed) {
+      entry.type = row.type;
+      entry.owner = row.owner;
+      entry.code = row.code;
+      entry.basis = '手工核对';
+    }
+    if (entry.type==='company' && entry.owner) {
+      const key = norm(entry.name).toLowerCase();
+      if (!known.has(key)) known.set(key,new Set());
+      known.get(key).add(entry.owner);
+    }
+    return entry;
+  });
+  for (const row of rows) {
+    const owners = known.get(norm(row.name).toLowerCase());
+    if (row.type==='pending' && row.basis!=='手工核对' && owners?.size===1) {
+      row.type = 'company';
+      row.owner = owners.values().next().value;
+      row.basis = '与目录中已归类的完整文件名一致';
+    }
+    row.search = searchKey([row.name,row.path,row.code,row.owner,...row.refs].join(' '));
+  }
+  rows.sort((a,b)=>cmp.compare(a.code || a.name,b.code || b.name) || cmp.compare(a.path,b.path));
+  const owner = $('owner').value;
+  const owners = [...new Set(rows.map(row=>row.owner).filter(Boolean))].sort(cmp.compare);
+  $('owner').innerHTML = '<option value="">全部公司</option>' + owners.map(name=>'<option>'+safe(name)+'</option>').join('');
+  $('owner').value = owners.includes(owner) ? owner : '';
+}
+
+function save() {
+  try {
+    localStorage.setItem(storageKey,JSON.stringify(catalog));
+    storageAvailable = true;
+  } catch { storageAvailable = false; }
+}
+
+function showNotice(message) {
+  $('notice').textContent = [message,!storageAvailable ? '此浏览器暂无法保存目录，请导出备份。' : ''].filter(Boolean).join(' ');
+}
+
+function cloud() {
+  for (const id of ['cloud-header','cloud-hero']) {
+    $(id).href = catalog.folder || 'https://mega.nz/fm';
+    $(id).textContent = catalog.folder ? '打开 MEGA 测试方法' : '打开 MEGA';
+  }
+}
+
+function render() {
+  const type = $('type').value;
+  const owner = $('owner').value;
+  const words = norm($('query').value).split(/\s+/).map(searchKey).filter(Boolean);
+  const counts = Object.fromEntries(Object.keys(category).map(type=>[type,0]));
+  for (const row of rows) counts[row.type]++;
+  $('cards').innerHTML = cards.map(([value,label])=>'<button class="card" type="button" data-type="'+value+'" aria-pressed="'+String(type===value)+'"><strong>'+label+'</strong><small>'+(value ? counts[value] : rows.length).toLocaleString('zh-CN')+' 项</small></button>').join('');
+  const matched = rows.filter(row=>(!type || row.type===type) && (!owner || row.owner===owner) && words.every(word=>row.search.includes(word)));
+  $('total').textContent = '显示 '+matched.length.toLocaleString('zh-CN')+' 项 / 共 '+rows.length.toLocaleString('zh-CN')+' 项';
+  const pageCount = Math.max(1,Math.ceil(matched.length/pageSize));
+  page = Math.min(page,pageCount);
+  $('pager').innerHTML = pageCount > 1 ? '<button type="button" data-delta="-1" '+(page===1 ? 'disabled' : '')+'>上一页</button><small>第 '+page+' / '+pageCount+' 页</small><button type="button" data-delta="1" '+(page===pageCount ? 'disabled' : '')+'>下一页</button>' : '';
+  if (!matched.length) {
+    $('results').innerHTML = rows.length ? '<p>没有匹配的文件。可换关键字或清空筛选。</p>' : '<p>导入资料目录后即可按公司和标准检索。原始文件可在 MEGA 中查看。</p>';
+    return;
+  }
+  $('results').innerHTML = '<div class="table"><table><thead><tr><th scope="col">文件名</th><th scope="col">资料类型 / 公司</th><th scope="col">方法 / 标准编号</th><th scope="col">操作</th></tr></thead><tbody>'
+    + matched.slice((page-1)*pageSize,page*pageSize).map(row=>{
+      const parent = row.path.includes('/') ? row.path.slice(0,row.path.lastIndexOf('/')) : '';
+      const link = row.mega || catalog.folder;
+      return '<tr><td><span class="name">'+safe(row.name)+'</span>'+(parent ? '<br><small>'+safe(parent)+'</small>' : '')+'</td>'
+        + '<td><span class="chip">'+category[row.type]+'</span>'+(row.owner ? '<br>'+safe(row.owner) : '')+'<br><small>'+safe(row.basis)+'</small></td>'
+        + '<td>'+safe(row.code)+(row.refs.length ? '<br><small>相关标准 '+safe(row.refs.join('、'))+'</small>' : '')+'</td>'
+        + '<td><div class="row-actions"><button type="button" data-edit="'+row.index+'">核对</button>'
+        + (link ? '<a target="_blank" rel="noopener noreferrer" href="'+safe(link)+'">'+(row.mega ? '打开原文' : 'MEGA 文件夹')+'</a>' : '')
+        + '</div></td></tr>';
+    }).join('')+'</tbody></table></div>';
+}
+
+function resetPage() { page = 1; render(); }
+function setOptions(id,all) {
+  $(id).innerHTML = (all ? '<option value="">全部类型</option>' : '') + Object.entries(category).map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('');
+}
+
+async function importEntries() {
+  const input = $('import-file').files[0];
+  const folderEntries = Array.from($('import-folder').files,file=>{
+    const [root,...parts] = file.webkitRelativePath.split('/');
+    return folderCompanies.some(([,pattern])=>pattern.test(root)) ? file.webkitRelativePath : parts.join('/') || file.name;
+  });
+  let incoming = {files:[],folder:''};
+  if (input) {
+    const contents = await input.text();
+    incoming = input.name.toLowerCase().endsWith('.json') ? parseCatalog(JSON.parse(contents)) : {files:contents.replace(/^\uFEFF/,'').split(/\r?\n/),folder:''};
+  }
+  const files = [...incoming.files,...folderEntries,...$('import-text').value.split(/\r?\n/)].map(sanitizeRow).filter(Boolean);
+  if (!files.length && !incoming.folder) throw new Error('未找到可导入的文件名。请检查文件后缀或打开完整目录备份。');
+  const index = new Map(catalog.files.map(row=>[norm(row.path).toLowerCase(),row]));
+  let added = 0;
+  let updated = 0;
+  for (const row of files) {
+    const key = norm(row.path).toLowerCase();
+    const old = index.get(key);
+    if (!old) {
+      index.set(key,row);
+      added++;
+    } else {
+      const merged = {...old,...row,path:old.path};
+      if (JSON.stringify(old)!==JSON.stringify(merged)) {
+        index.set(key,merged);
+        updated++;
+      }
+    }
+  }
+  catalog.files = [...index.values()];
+  if (!catalog.folder && incoming.folder) catalog.folder = incoming.folder;
+  save();
+  cloud();
+  refreshRows();
+  $('query').value = '';
+  $('owner').value = '';
+  $('type').value = '';
+  resetPage();
+  $('import-dialog').close();
+  $('import-form').reset();
+  showNotice('已新增 '+added+' 项，更新 '+updated+' 项。');
+}
+
+setOptions('type',true);
+setOptions('edit-type',false);
+refreshRows();
+render();
+cloud();
+showNotice('');
+
+for (const id of ['query','owner','type']) $(id).addEventListener(id==='query' ? 'input' : 'change',resetPage);
+$('cards').addEventListener('click',event=>{
+  const target = event.target.closest('[data-type]');
+  if (!target) return;
+  $('type').value = target.dataset.type;
+  $('owner').value = '';
+  resetPage();
+  $('cards').querySelector('[aria-pressed="true"]')?.focus();
+});
+$('pager').addEventListener('click',event=>{
+  const button = event.target.closest('[data-delta]');
+  if (!button) return;
+  page += Number(button.dataset.delta);
+  render();
+  $('pager').querySelector('button:not(:disabled)')?.focus();
+});
+document.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>button.closest('dialog').close()));
+$('open-import').addEventListener('click',()=>{
+  $('import-error').textContent = '';
+  $('import-dialog').showModal();
+});
+$('import-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  $('import-error').textContent = '';
+  const submit = event.submitter;
+  if (submit) submit.disabled = true;
+  try { await importEntries(); }
+  catch (error) { $('import-error').textContent = error.message; }
+  finally { if (submit) submit.disabled = false; }
+});
+$('open-settings').addEventListener('click',()=>{
+  $('settings-mega').value = catalog.folder;
+  $('settings-error').textContent = '';
+  $('settings-dialog').showModal();
+});
+$('settings-form').addEventListener('submit',event=>{
+  event.preventDefault();
+  const value = $('settings-mega').value.trim();
+  const link = megaLink(value);
+  if (value && !link) {
+    $('settings-error').textContent = '请输入 MEGA 登录后的普通文件夹地址，格式为 https://mega.nz/fm/…';
+    return;
+  }
+  catalog.folder = link;
+  save();
+  cloud();
+  render();
+  $('settings-dialog').close();
+  showNotice(link ? '已保存 MEGA 文件夹地址。' : '已清除 MEGA 文件夹地址。');
+});
+$('results').addEventListener('click',event=>{
+  const target = event.target.closest('[data-edit]');
+  if (!target) return;
+  editing = Number(target.dataset.edit);
+  const row = rows.find(item=>item.index===editing);
+  $('edit-name').textContent = row.name;
+  $('edit-evidence').textContent = row.basis;
+  $('edit-type').value = row.type;
+  $('edit-owner').value = row.owner;
+  $('edit-code').value = row.code;
+  $('edit-mega').value = row.mega;
+  $('edit-error').textContent = '';
+  $('edit-dialog').showModal();
+});
+$('edit-form').addEventListener('submit',event=>{
+  event.preventDefault();
+  const type = $('edit-type').value;
+  const owner = $('edit-owner').value.trim();
+  const value = $('edit-mega').value.trim();
+  const mega = megaLink(value);
+  if (type==='company' && !owner) {
+    $('edit-error').textContent = '请填写公司归属。';
+    return;
+  }
+  if (value && !mega) {
+    $('edit-error').textContent = '请填写 MEGA 登录后的普通访问地址，格式为 https://mega.nz/fm/…';
+    return;
+  }
+  catalog.files[editing] = sanitizeRow({path:catalog.files[editing].path,reviewed:true,type,owner,code:$('edit-code').value,mega});
+  save();
+  refreshRows();
+  render();
+  $('edit-dialog').close();
+  showNotice('已保存资料归属。');
+});
+$('export').addEventListener('click',()=>{
+  const url = URL.createObjectURL(new Blob([JSON.stringify(catalog,null,2)+'\n'],{type:'application/json'}));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '测试方法资料目录.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+</script>
+</body>
+</html>
