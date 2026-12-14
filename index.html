@@ -102,10 +102,55 @@ function plotCard([title,desc,labels,series,bars]){
 const demoCols=[0,1,2,3].map(j=>({j,values:Array.from({length:30},(_,i)=>Number((14.3+(j-1.5)*.016+.018*Math.sin(i*1.73+j)+.012*Math.cos(Math.floor(i/3)*.89)).toFixed(3)))}));
 const demoModel={cols:demoCols,points:demoCols.flatMap(c=>c.values),groups:10,low:14.1,target:14.3,high:14.5,goal:1.33};
 let lastPlotModel=null;
+function interpretPlots(m,plots,demo){
+ const f=plotNumber, data=(i,j=0)=>plots[i][3][j][1], names=plots[4][2], av=data(4), cp=data(5), lb=data(5,1), time=data(3);
+ const min=a=>Math.min(...a),max=a=>Math.max(...a),idx=a=>a.indexOf(min(a)),top=a=>a.indexOf(max(a)), list=a=>a.slice(0,4).join('、')+(a.length>4?' 等 '+a.length+' 处':'');
+ const bad=[],rs=[],xs=[],missing=[],fail=[],uncertain=[],ci=[],wide=[];
+ const cap=cp.filter(Number.isFinite),weak=cp.indexOf(min(cap)),rLimit=data(1,2)[0],upper=data(2,2)[0],lower=data(2,4)[0];
+ let peak=-1,where='',largest=-1,at='';
+ for(let t=0;t<m.groups;t++){
+  const row=names.map((_,i)=>data(6,i)[t]),spread=max(row)-min(row);
+  if(spread>largest){largest=spread;at='T'+(t+1)+'（'+names[top(row)]+' 与 '+names[idx(row)]+'）'}
+  m.cols.forEach((c,i)=>{
+   const pos='T'+(t+1)+' · '+names[i],v=c.values.slice(t*3,t*3+3),r=max(v)-min(v);
+   v.forEach((x,k)=>{if(x<m.low||x>m.high)bad.push(pos+' 第'+(k+1)+'模 '+f(x))});
+   if(r>peak){peak=r;where=pos}
+   if(r>rLimit)rs.push(pos);
+   if(row[i]>upper||row[i]<lower)xs.push(pos);
+  });
+ }
+ names.forEach((n,i)=>{
+  if(!Number.isFinite(cp[i]))missing.push(n);
+  else if(cp[i]<m.goal)fail.push(n);
+  else if(!Number.isFinite(lb[i])||lb[i]<m.goal)uncertain.push(n);
+  if(data(7,2)[i]<m.low||data(7,1)[i]>m.high)ci.push(n);
+  wide.push(data(7,1)[i]-data(7,2)[i]);
+ });
+ const w=top(wide),gap=max(av)-min(av);
+ const quality=bad.length?bad.length+' / '+m.points.length+' 个实测值超规，先复测并追溯 '+list(bad)+'。':m.points.length+' 个实测值均在规格范围内（'+f(m.low)+' 至 '+f(m.high)+'）。';
+ const ability=(weak<0?'暂无可估计的 Cpk。':'最低 Cpk 为 '+f(cp[weak])+'（'+names.filter((_,i)=>cp[i]===cp[weak]).join('、')+'），该值对应的原表近似 95% 下限为 '+f(lb[weak])+'。')+
+ (fail.length?fail.join('、')+' 低于目标 '+f(m.goal)+'。':cap.length?'可估计的各腔 Cpk 均达到目标 '+f(m.goal)+'。':'')+
+ (missing.length?missing.join('、')+' 无法估计，请检查量具分辨率并补测。':'')+
+ (uncertain.length?uncertain.join('、')+' 点估计达标，但近似下限未达到目标或缺失，建议补样。':'');
+ const checks='按模板参考限，极差越限 '+rs.length+' 处，均值越限 '+xs.length+' 处。';
+ const status=bad.length?'实测超规，建议暂停验收':fail.length?'部分模腔能力未达标':rs.length||xs.length?'控制图越限，需复核过程':missing.length?'能力数据不完整':m.groups<2?'仅一组，需补充跨时段数据':uncertain.length?'点估计达标，需补样确认':'各腔 Cpk 达标，未发现参考限越限';
+ const action=bad.length?'优先复测首个超规点，核对样件与测量记录。':rs.length||xs.length?'优先核查 '+(rs[0]||xs[0])+' 的工艺与测量记录，排查后重新取样。':fail.length?'优先复核 '+names[weak]+' 的中心偏移与腔内波动。':missing.length||uncertain.length||m.groups<2?'补充独立时间组后重新评估。':'继续核实过程稳定性、样本代表性和分布假设，再按项目标准验收。';
+ const diff=names.length===1?'仅有一个模腔，无法比较腔间差异。':gap===0?'各腔样本均值相同。':names[top(av)]+' 均值最高（'+f(max(av))+'），'+names[idx(av)]+' 最低（'+f(min(av))+'）。腔间均值差 '+f(gap)+'，占公差带宽的 '+f(100*gap/(m.high-m.low))+'%。';
+ const insights=[quality+'实测范围 '+f(min(m.points))+' 至 '+f(max(m.points))+'。',
+ '最大极差 '+f(peak)+' 出现在 '+where+'，参考上限 '+f(rLimit)+'。'+(rs.length?'越限位置有 '+list(rs)+'，请复核三模重复性。':'各组三模极差均未越限。'),
+ '参考范围 '+f(lower)+' 至 '+f(upper)+'。'+(xs.length?'越限位置有 '+list(xs)+'，请检查尺寸偏移。':'各腔组均值均未越限。'),
+ time.length<2?'仅一组，无法判断时间变化。':max(time)===min(time)?'各时间组均值相同。':'T'+(top(time)+1)+' 最高（'+f(max(time))+'），T'+(idx(time)+1)+' 最低（'+f(min(time))+'）。首末组变化 '+f(time.at(-1)-time[0])+'，请结合工艺记录核查。',
+ diff,ability,
+ names.length<2?'单腔数据仅可观察时间变化。':'同期腔间均值差最大为 '+f(largest)+'，见 '+at+'。'+(largest?'建议对照该组各腔的冷却与成形记录。':'各腔走势一致。'),
+ (ci.length?ci.join('、')+' 的均值区间超出规格边界。':'各腔均值区间均在规格内。')+'最宽区间见 '+names[w]+'（'+f(data(7,2)[w])+' 至 '+f(data(7,1)[w])+'）。'+(missing.length?'零波动腔的区间不能反映真实不确定性。':'均值区间不能代表单件范围。')];
+ const color=bad.length||fail.length?'#a43121':rs.length||xs.length||missing.length||uncertain.length||m.groups<2?'#924406':'#066660';
+ const summary='<section aria-live="polite" style="background:white;border-left:5px solid '+color+';padding:16px 20px;margin:12px 0 18px;line-height:1.65"><strong style="color:'+color+'">'+(demo?'示例解读':'本次初筛')+' · '+status+'</strong><p>'+quality+' '+ability+'</p><p>'+checks+' '+diff+'</p><b>建议</b>　'+action+'<br><small>'+(demo?'示例数据不用于验收。':'')+'每腔 '+m.groups*3+' 件。按未舍入值比较，近似下限仅供参考。初筛不能替代正式验收。</small></section>';
+ return {summary,insights};
+}
 function drawPlots(m){
  const host=document.querySelector('#qualPlots');if(!host)return;
- const model=m||demoModel;
- host.innerHTML='<h2>模具验证图表</h2><p class="plotSource"></p><div class="plotgrid">'+buildPlots(model).map(plotCard).join('')+'</div>';
+ const model=m||demoModel,plots=buildPlots(model),report=interpretPlots(model,plots,!m);
+ host.innerHTML='<h2>模具验证图表</h2><p class="plotSource"></p>'+report.summary+'<div class="plotgrid">'+plots.map((plot,i)=>plotCard(plot).replace('<details>','<p class="reading" style="background:#eff6f4;padding:12px;line-height:1.6;border-radius:6px"><b>'+(m?'结论':'示例结论')+'</b>　'+report.insights[i]+'</p><details>')).join('')+'</div>';
  host.querySelector('.plotSource').textContent=m?'当前导入数据 · '+m.project+' · '+m.parameter+' · '+m.points.length+' 个实测值':'示例数据 · 4 腔、10 个时间组。导入 Excel 后，八张图将切换为本次实测数据。';
 }
 
@@ -177,7 +222,7 @@ function qParse(cells){
 }
 function qStats(values,m,overall){
  const mean=values.reduce((a,b)=>a+b,0)/values.length,ss=values.reduce((a,b)=>a+(b-mean)**2,0);
- const sd=Math.sqrt(ss/(values.length-(overall?0:1))),cpu=(m.high-mean)/(3*sd),cpl=(mean-m.low)/(3*sd);
+ const sd=values.every(v=>v===values[0])?0:Math.sqrt(ss/(values.length-(overall?0:1))),cpu=(m.high-mean)/(3*sd),cpl=(mean-m.low)/(3*sd);
  return [values.length,mean,sd,(m.high-m.low)/(6*sd),cpu,cpl,Math.min(cpu,cpl)];
 }
 function qZip(entries){
